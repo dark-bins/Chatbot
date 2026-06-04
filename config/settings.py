@@ -1,4 +1,5 @@
 from functools import lru_cache
+from typing import List
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -15,31 +16,65 @@ class Settings(BaseSettings):
     app_port: int = 8000
     app_log_level: str = "INFO"
     app_secret_key: str = "change_me"
+    store_name: str = "AppyFyStore"
+    public_base_url: str = "http://localhost:8000"
 
-    # WhatsApp
-    whatsapp_access_token: str = ""
-    whatsapp_phone_number_id: str = ""
-    whatsapp_business_account_id: str = ""
-    whatsapp_webhook_verify_token: str = "verify_token"
-    whatsapp_api_version: str = "v19.0"
+    # WaSenderAPI
+    wasender_api_key: str = ""
+    wasender_session_id: str = "valentina"
+    wasender_webhook_secret: str = ""
+    wasender_api_base: str = "https://wasenderapi.com/api"
+
+    # Admin
+    admin_phones: str = ""  # comma-separated, e.g. "584128503091,584264656373"
+
+    @property
+    def admin_phone_list(self) -> List[str]:
+        if not self.admin_phones:
+            return []
+        return [p.strip() for p in self.admin_phones.split(",") if p.strip()]
 
     # Database
     database_url: str = "sqlite+aiosqlite:///./data/db/chatbot.db"
 
-    # AI
-    anthropic_api_key: str = ""
-    ai_model: str = "claude-sonnet-4-6"
+    # Redis / ARQ
+    redis_url: str = "redis://localhost:6379"
+
+    # AI — DeepSeek
+    deepseek_api_key: str = ""
+    deepseek_base_url: str = "https://api.deepseek.com"
+    ai_model: str = "deepseek-chat"
     ai_max_tokens: int = 1024
-    ai_enabled: bool = False
+    ai_enabled: bool = True
+
+    # AI — Groq Whisper
+    groq_api_key: str = ""
+    groq_base_url: str = "https://api.groq.com/openai/v1"
+    groq_model: str = "whisper-large-v3-turbo"
 
     # Bot persona
     bot_name: str = "Valentina"
-    bot_currency: str = "USD"
-    bot_country: str = "Latinoamérica"
+    bot_currency: str = "USDT"
+    bot_country: str = "Venezuela"
 
-    @property
-    def whatsapp_api_base(self) -> str:
-        return f"https://graph.facebook.com/{self.whatsapp_api_version}"
+    # Payment — Pago Móvil
+    pago_movil_phone: str = ""
+    pago_movil_bank: str = ""
+    pago_movil_cedula: str = ""
+
+    # Payment — Binance P2P
+    binance_email: str = ""
+
+    # Payment — Zinli
+    zinli_email: str = ""
+
+    # Payment — Zelle
+    zelle_email: str = ""
+
+    # Exchange rates (fallback if scraping fails)
+    tasa_bcv: float = 40.0
+    tasa_usdt: float = 41.5
+    tasa_eur: float = 1.08
 
 
 @lru_cache

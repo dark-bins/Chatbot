@@ -1,4 +1,4 @@
-"""SQLAlchemy ORM entities for the streaming-sales chatbot."""
+"""SQLAlchemy ORM entities for the AppyFyStore AI subscriptions chatbot."""
 
 import enum
 from datetime import datetime, timezone
@@ -18,22 +18,18 @@ def _now() -> datetime:
 
 # ── Enumerations ───────────────────────────────────────────────────────────────
 
-class StreamingPlatform(str, enum.Enum):
-    NETFLIX = "netflix"
-    DISNEY = "disney_plus"
-    HBO = "hbo_max"
-    PRIME = "amazon_prime"
-    SPOTIFY = "spotify"
-    YOUTUBE = "youtube_premium"
-    CRUNCHYROLL = "crunchyroll"
-    PARAMOUNT = "paramount_plus"
-    APPLE = "apple_tv"
+class ProductCategory(str, enum.Enum):
+    AI_TOOL = "ai_tool"
+    STREAMING = "streaming"
+    CLOUD = "cloud"
     OTHER = "other"
 
 
 class AccountType(str, enum.Enum):
-    FULL = "full"          # cuenta completa / dueño
-    SCREEN = "screen"      # pantalla compartida
+    FULL = "full"
+    SCREEN = "screen"
+    INDIVIDUAL = "individual"
+    FAMILY = "family"
 
 
 class ConversationState(str, enum.Enum):
@@ -74,6 +70,7 @@ class Customer(Base):
     id = Column(Integer, primary_key=True, index=True)
     phone_number = Column(String(20), unique=True, nullable=False, index=True)
     name = Column(String(120), nullable=True)
+    email = Column(String(200), nullable=True)
     country = Column(String(60), nullable=True)
     is_blocked = Column(Boolean, default=False)
     total_purchases = Column(Integer, default=0)
@@ -88,8 +85,8 @@ class Product(Base):
     __tablename__ = "products"
 
     id = Column(Integer, primary_key=True, index=True)
-    platform = Column(Enum(StreamingPlatform), nullable=False)
-    account_type = Column(Enum(AccountType), nullable=False, default=AccountType.SCREEN)
+    category = Column(Enum(ProductCategory), nullable=False, default=ProductCategory.AI_TOOL)
+    account_type = Column(Enum(AccountType), nullable=False, default=AccountType.INDIVIDUAL)
     name = Column(String(120), nullable=False)
     description = Column(Text, nullable=True)
     price = Column(Float, nullable=False)
@@ -110,7 +107,7 @@ class Combo(Base):
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String(120), nullable=False)
     description = Column(Text, nullable=True)
-    price = Column(Float, nullable=False)   # discounted bundle price
+    price = Column(Float, nullable=False)
     duration_days = Column(Integer, default=30)
     is_active = Column(Boolean, default=True)
     created_at = Column(DateTime(timezone=True), default=_now)
@@ -157,7 +154,7 @@ class Conversation(Base):
     id = Column(Integer, primary_key=True, index=True)
     customer_id = Column(Integer, ForeignKey("customers.id"), nullable=False)
     state = Column(Enum(ConversationState), default=ConversationState.NEW)
-    context_json = Column(Text, default="{}")   # arbitrary JSON for AI context / cart
+    context_json = Column(Text, default="{}")
     started_at = Column(DateTime(timezone=True), default=_now)
     updated_at = Column(DateTime(timezone=True), default=_now, onupdate=_now)
 
@@ -174,6 +171,17 @@ class Message(Base):
     direction = Column(String(10), nullable=False)  # "inbound" | "outbound"
     message_type = Column(String(20), default="text")
     body = Column(Text, nullable=True)
+    media_url = Column(String(500), nullable=True)
     timestamp = Column(DateTime(timezone=True), default=_now)
 
     conversation = relationship("Conversation", back_populates="messages")
+
+
+class ExchangeRate(Base):
+    __tablename__ = "exchange_rates"
+
+    id = Column(Integer, primary_key=True, index=True)
+    currency = Column(String(10), nullable=False, index=True)  # "BCV", "USDT", "EUR"
+    rate = Column(Float, nullable=False)
+    source = Column(String(60), nullable=True)
+    fetched_at = Column(DateTime(timezone=True), default=_now)
